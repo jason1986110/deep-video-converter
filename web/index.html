@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>深度视频转换器</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+    <div class="brand"><span class="brand-orbit"></span><div><b>深度视频转换器</b><small>LOCAL AI VIDEO STUDIO</small></div></div>
+      <nav id="mainNav">
+        <button class="nav-item active" data-view="new"><span>＋</span>新建转换</button>
+        <button class="nav-item" data-view="history"><span>◫</span>项目历史</button>
+        <button class="nav-item" data-view="queue"><span>⇥</span>任务队列 <i id="navQueueCount">0</i></button>
+        <button class="nav-item" data-view="storage"><span>◉</span>存储管理</button>
+      </nav>
+      <div class="engine-card">
+        <div class="engine-line"><span class="live-dot"></span><b id="engineText">正在连接引擎</b></div>
+        <small id="deviceText">本地文件 · 不上传云端</small>
+        <div class="engine-meters"><span id="runningMini">运行 0</span><span id="waitingMini">等待 0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <header class="topbar">
+        <div><p class="eyebrow">AI VIDEO OPERATIONS</p><h1 id="pageTitle">深度视频转换器</h1></div>
+        <div class="top-status"><span id="clockText"></span><span class="status-pill"><i></i>本地安全运行</span></div>
+      </header>
+
+      <section class="view active" id="view-new">
+        <div class="hero-strip">
+          <div><span class="kicker">MULTI-PROJECT PIPELINE</span><h2>一次添加多个视频，<em>自动排队。</em></h2><p>每个视频独立保存为项目；同一视频可同时生成多个视觉版本，并共享一次 AI 分析。</p></div>
+          <div class="pipeline-visual"><i></i><i></i><i></i><span>FACE → DEPTH → POSE → EXPORT</span></div>
+        </div>
+        <div class="new-grid">
+          <div class="glass-panel upload-panel">
+            <div class="panel-head"><div><span>01</span><h3>添加源视频</h3></div><small>可多选 · 每段最长 60 秒 · 单文件 500MB</small></div>
+            <input id="fileInput" type="file" multiple accept="video/mp4,video/quicktime,video/x-matroska,video/webm,video/x-msvideo" hidden>
+            <button id="dropzone" class="energy-gate" type="button"><span class="gate-icon">↥</span><b>拖入一个或多个视频</b><small>或点击选择本地文件</small></button>
+            <div id="selectedFiles" class="selected-files empty"><span>尚未选择视频</span></div>
+          </div>
+          <div class="glass-panel mode-panel">
+            <div class="panel-head"><div><span>02</span><h3>选择输出模式</h3></div><small>可多选 · 一次分析，多份成片</small></div>
+            <div class="mode-grid" id="modeGrid">
+              <label class="mode-card selected"><input type="checkbox" value="depth" checked><span class="mode-glyph depth-glyph"></span><b>灰度深度图</b><small>近亮远暗 · 空间结构</small><i>较快</i></label>
+              <label class="mode-card"><input type="checkbox" value="pose"><span class="mode-glyph pose-glyph"></span><b>人体姿态</b><small>原片 + 多人彩色骨架</small><i>中等</i></label>
+              <label class="mode-card"><input type="checkbox" value="depth_pose"><span class="mode-glyph combo-glyph"></span><b>深度 + 姿态</b><small>灰度空间 + 动态骨架</small><i>中等</i></label>
+              <label class="mode-card"><input type="checkbox" value="face"><span class="mode-glyph face-glyph"></span><b>面部 478 点云</b><small>深度底图 + 面部细节</small><i>中等</i></label>
+              <label class="mode-card wide"><input type="checkbox" value="all"><span class="mode-glyph all-glyph"></span><b>以上全部叠加</b><small>高对比浅色深度 + 彩色骨架 + 同色面部点云</small><i>完整</i></label>
+            </div>
+          </div>
+        </div>
+        <div class="launch-bar"><div><b id="launchSummary">请选择视频和转换模式</b><small>RTX 3060 使用单 GPU 安全队列，上传与封装可并行</small></div><button id="createBtn" class="primary-btn" disabled>加入智能队列 <span>→</span></button></div>
+        <div id="uploadStatus" class="notice hidden"></div>
+        <div class="section-title"><div><span>RECENT PROJECTS</span><h3>最近项目</h3></div><button class="text-btn" data-go="history">查看全部 →</button></div>
+        <div id="recentProjects" class="project-grid compact"></div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="toolbar"><div class="search"><span>⌕</span><input id="projectSearch" placeholder="搜索项目或源文件"></div><select id="projectFilter"><option value="all">全部状态</option><option value="running">正在运行</option><option value="queued">排队中</option><option value="completed">已完成</option><option value="failed">失败/中断</option></select><button id="trashToggle" class="ghost-btn">回收区</button></div>
+        <div class="section-title"><div><span>PROJECT LIBRARY</span><h3 id="historyHeading">项目库</h3></div><small id="projectCount">0 个项目</small></div>
+        <div id="projectGrid" class="project-grid"></div>
+      </section>
+
+      <section class="view" id="view-queue">
+        <div class="queue-summary"><div><span class="pulse-ring"></span><div><small>CURRENT ENGINE LOAD</small><b id="queueHeadline">当前没有运行任务</b></div></div><p>不同视频按顺序处理；同一项目的多种模式共享模型与逐帧结果。</p></div>
+        <div class="section-title"><div><span>SMART SCHEDULER</span><h3>任务队列</h3></div><small>单 GPU 安全调度</small></div>
+        <div id="fullQueueList" class="task-list"></div>
+      </section>
+
+      <section class="view" id="view-storage">
+        <div class="storage-grid" id="storageCards"></div>
+        <div class="glass-panel storage-panel"><div class="panel-head"><div><span>DATA</span><h3>本地存储说明</h3></div></div><p>项目源片、不同模式成片、人物骨架包和预览均保存在 <code>D:\app\深度视频转换器\data</code>。历史项目默认永久保留。</p><p>删除后先进入回收区并保留 7 天；固定项目需要先取消固定才能删除。</p><button class="ghost-btn" data-go="history">管理项目文件</button></div>
+      </section>
+    </main>
+
+    <aside class="queue-dock">
+      <div class="dock-head"><div><span class="dock-live"></span><b>智能任务队列</b></div><button data-go="queue">展开</button></div>
+      <div id="dockQueueList" class="dock-list"></div>
+      <div class="dock-foot"><span>GPU 并发</span><b>1 / 1</b></div>
+    </aside>
+  </div>
+
+  <div id="projectModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <article class="project-detail">
+      <header><div><span class="kicker">PROJECT DETAIL</span><h2 id="detailName">项目详情</h2><p id="detailMeta"></p></div><div class="detail-actions"><button id="pinProject" class="ghost-btn">固定</button><button id="renameProject" class="ghost-btn">重命名</button><button class="close-btn" data-close-modal>×</button></div></header>
+      <div class="result-toolbar"><select id="resultSelect"></select><button id="previewBtn" class="ghost-btn">当前位置生成 2 秒预览</button><button id="rerunBtn" class="ghost-btn">相同设置重新转换</button></div>
+      <div class="compare-stage"><div><span>源视频</span><video id="detailSource" controls playsinline></video></div><div><span>转换结果</span><video id="detailResult" controls playsinline></video></div></div>
+      <div class="sync-row"><label><input id="syncPlayback" type="checkbox" checked> 同步播放与定位</label><small>可左右对照检查骨架、深度与面部点云</small></div>
+       <div id="qualityPanel" class="quality-grid"></div>
+       <section class="actor-panel identity-review"><div><span class="kicker">IDENTITY REVIEW</span><h3>人物身份检查</h3><p>仅显示系统无法可靠确认的遮挡片段。选择颜色后保存，再生成修正版；成片仍不显示方框、编号或标签。</p></div><div id="identityReviewList" class="actor-fields"></div><button id="saveIdentityReview" class="ghost-btn">保存人物颜色修正</button><button id="rerenderIdentityReview" class="ghost-btn">应用修正并重新生成</button></section>
+       <section class="actor-panel"><div><span class="kicker">SEEDANCE MAPPING</span><h3>人物颜色命名</h3><p>网页中可给骨架颜色添加角色名，视频本身仍保持无框、无编号、无文字。</p></div><div id="actorFields" class="actor-fields"></div><button id="saveActors" class="ghost-btn">保存人物名称</button><button id="copySeedance" class="ghost-btn">复制替换说明</button></section>
+      <footer><div><button id="openFolder" class="ghost-btn">打开项目文件夹</button><button id="deleteProject" class="danger-btn">移到回收区</button></div><div id="downloadButtons" class="download-buttons"></div></footer>
+    </article>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
