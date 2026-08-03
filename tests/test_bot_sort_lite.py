@@ -17,7 +17,10 @@ from app.worker_core import PersonTracker, Track
 
 class BotSortLiteTests(unittest.TestCase):
     def test_osnet_weight_loads_and_returns_normalized_embedding(self):
-        encoder = ReIDEncoder(ROOT / "models" / "reid" / "osnet_x0_25_msmt17.pth")
+        weights = ROOT / "models" / "reid" / "osnet_x0_25_msmt17.pth"
+        if not weights.exists():
+            self.skipTest("Optional OSNet weights are not bundled with the source tree")
+        encoder = ReIDEncoder(weights)
         crop = np.full((256, 128, 3), (30, 120, 220), dtype=np.uint8)
         first, second = encoder.extract([crop, crop])
         self.assertIsNotNone(first)
